@@ -1,0 +1,267 @@
+import React, { useEffect, useState, useRef } from "react";
+import { InputText, Checkbox, Button, Toast } from "primereact";
+import { BorrowModel, RoleModel } from "../../models";
+import { useHistory } from "react-router-dom";
+import Swal from "sweetalert2";
+import * as XLSX from "xlsx";
+
+const borrow_model = new BorrowModel();
+const Manage = ({ match, USER, PERMISSION }) => {
+  const [state, setState] = useState({
+    permission: [],
+  });
+  const route = useHistory();
+
+  const toast = useRef();
+  useEffect(() => {
+    const fetchData = async () => {
+      let params = match.params.id;
+      let borrow = await borrow_model.getBorrowById({
+        borrow_table_uuid: params,
+      });
+      console.log('borrow', borrow)
+      setState({
+        ...state,
+        loading: true,
+        header:
+          params == "insert" ? "เพิ่มประเภทการใช้งาน" : "รายละเอียดค่าปรับ",
+        check_ins: params == "insert" ? 0 : 1,
+        borrow: borrow.data[0],
+      });
+    };
+    fetchData();
+  }, []);
+
+  const _checkedAll = (e, permissionType) => {
+    const { checked } = e;
+    let { permission } = state;
+    permission.forEach((item) => {
+      if (permissionType === "view") {
+        item.permission_view = checked;
+
+        if (!checked) {
+          item.permission_manage = false;
+        }
+      } else {
+        if (checked) item.permission_view = checked;
+
+        if (permissionType === "manage") {
+          item.permission_manage = checked;
+        }
+      }
+    });
+
+    setState({ ...state, permission });
+  };
+  const _checkedItem = (e, idx, permissionType) => {
+    const { checked } = e;
+    let { permission } = state;
+    if (permissionType === "view") {
+      permission[idx].permission_view = checked;
+
+      if (!checked) {
+        permission[idx].permission_manage = false;
+      }
+    } else {
+      if (checked) permission[idx].permission_view = checked;
+
+      if (permissionType === "manage") {
+        permission[idx].permission_manage = checked;
+      }
+    }
+
+    setState({ ...state, permissions: permission });
+  };
+  const checkSubmit = () => {
+    if (state.role_name === "" || state.role_name == undefined) {
+      toast.current.show({
+        severity: "warn",
+        summary: "ข้อมูลไม่ครบถ้วน",
+        detail: "กรุณากรอกข้อมูล ชื่อประเภทการใช้งาน",
+        life: 3000,
+      });
+      return false;
+    }
+    return true;
+  };
+  const handleSubmit = () => {
+    if (checkSubmit()) {
+      Swal.fire({
+        title: "คุณแน่ใจหรือไม่ ?",
+        icon: "warning",
+        showCancelButton: true,
+      }).then(async ({ value }) => {
+        if (value) {
+          let res = await permission_model.insertPermission({
+            role_id: state.role_id,
+            role_name: state.role_name,
+            permissions: state.permission.map((item) => ({
+              role_id: state.role_id,
+              menu_id: item.menu_id,
+              permission_view: item.permission_view ? 1 : 0,
+              permission_manage: item.permission_manage ? 1 : 0,
+            })),
+          });
+          if (res.require) {
+            Swal.fire({
+              title:
+                state.check_ins === 0
+                  ? "เพิ่มรายการแล้ว !"
+                  : "แก้ไขรายการแล้ว !",
+              text: "",
+              icon: "success",
+              showConfirmButton: false,
+              timer: 2000,
+            }).then(route.push("/permission"));
+          } else {
+            setState({ ...state, loading: false });
+            Swal.fire({
+              title: "เกิดข้อผิดพลาด !",
+              text: "ไม่สามารถดำเนินการได้ !",
+              icon: "error",
+            });
+          }
+        }
+      });
+    }
+  };
+
+  const convert_format = (date) => {
+    if (date) {
+      const formattedDate = new Date(date).toLocaleDateString("en-GB", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+      });
+      return formattedDate;
+    } else {
+      return "-";
+    }
+  };
+  const count_date = () => {
+    let setDate = new Date(state.borrow?.set_date);
+    let revertDate = new Date(state.borrow?.revert_date);
+    let dateDiff = revertDate - setDate;
+    let differenceInDays = dateDiff / (1000 * 60 * 60 * 24);
+    return differenceInDays;
+  };
+
+  const exportExcel = async () => {
+    const data = [
+      ["ชื่อเรื่อง", state.borrow?.book_name],
+      ["ชื่อ-สกุล", state.borrow?.member_name],
+      ["วันที่ยืม", convert_format(state.borrow?.borrow_date)],
+      ["กำหนดคืน", convert_format(state.borrow?.set_date)],
+      ["วันที่คืน", convert_format(state.borrow?.revert_date)],
+      ["เกินกำหนด", count_date() + "วัน"],
+      ["จำนวนคืน", state.borrow?.count_revert],
+      ["ค่าปรับ", count_date() * 20],
+    ];
+    const ws = XLSX.utils.aoa_to_sheet(data);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Sheet1");
+    XLSX.writeFile(wb, "สรุปข้อมูลหนังสือ.xlsx");
+  };
+
+  return (
+    <div>
+      <Toast ref={toast} />
+      <div className="flex justify-between pt-4">
+        {/* <img src="/image/list-b.png" className="w-14" alt="" /> */}
+        <label className="text-2xl pl-6"> {state.header}</label>
+        <div className="flex items-center gap-2">
+          <Button
+            className="h-6 text-xs"
+            label="พิมพ์"
+            icon="pi pi-file-export"
+            severity="primary"
+            onClick={() => exportExcel()}
+          />
+        </div>
+      </div>
+      <div className=" bg-slate-50 rounded-md h-full  relative md:min-h-[70vh] mt-6 p-4">
+        <style>
+          {`
+              td, th {
+                border: 1px solid #394D46;
+                text-align: center;
+                padding: 8px;
+              }`}
+        </style>
+        <table
+          className="mt-5 p-datatable-table table-bordered  w-full"
+          style={{ borderCollapse: "collapse" }}
+        >
+          <tbody>
+            <tr>
+              <td className="font-bold" width={50}>
+                ชื่อเรื่อง
+              </td>
+              <td className=" " width={50}>
+                {state.borrow?.book_name}
+              </td>
+            </tr>
+            <tr>
+              <td className="font-bold" width={50}>
+                ชื่อ-สกุล
+              </td>
+              <td className=" " width={50}>
+                {state.borrow?.member_name}
+              </td>
+            </tr>
+            <tr>
+              <td className="font-bold" width={50}>
+                วันที่ยืม
+              </td>
+              <td className=" " width={50}>
+                {convert_format(state.borrow?.borrow_date)}
+              </td>
+            </tr>
+            <tr>
+              <td className="font-bold" width={50}>
+                กำหนดคืน
+              </td>
+              <td className=" " width={50}>
+                {convert_format(state.borrow?.set_date)}
+              </td>
+            </tr>
+            <tr>
+              <td className="font-bold" width={50}>
+                วันที่คืน
+              </td>
+              <td className=" " width={50}>
+                {convert_format(state.borrow?.revert_date)}
+              </td>
+            </tr>
+            <tr>
+              <td className="font-bold" width={50}>
+                เกินกำหนด
+              </td>
+              <td className=" " width={50}>
+                {state.borrow?.count_day}
+              </td>
+            </tr>
+            <tr>
+              <td className="font-bold" width={50}>
+                จำนวนคืน
+              </td>
+              <td className=" " width={50}>
+                {state.borrow?.count_revert}
+              </td>
+            </tr>
+            <tr>
+              <td className="font-bold" width={50}>
+                ค่าปรับ
+              </td>
+              <td className=" " width={50}>
+                {state.borrow?.count_day * 20}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+};
+
+export default Manage;

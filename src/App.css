@@ -1,0 +1,101 @@
+@import url("https://fonts.googleapis.com/css2?family=Rubik+Mono+One&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Noto+Sans+Thai&family=Rubik+Mono+One&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Baloo+Bhai+2:wght@400..800&family=Baloo+Bhaijaan+2:wght@400..800&family=Noto+Sans+Thai&family=Rubik+Mono+One&display=swap");
+@layer tailwind-base, primereact, tailwind-utilities;
+
+@layer tailwind-base {
+  @tailwind base;
+}
+
+@layer tailwind-utilities {
+  @tailwind components;
+  @tailwind utilities;
+
+  .scrollbar::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+    border-radius: 18px;
+    border: 2px solid #FFB3C6;
+   
+  }
+
+  .scrollbar::-webkit-scrollbar-track {
+    border-radius: 18px;
+   
+    background: transparent;
+  }
+
+  .scrollbar::-webkit-scrollbar-thumb {
+    background: #FFC2D1;
+    border-radius: 18px;
+    border: 3px solid transparent; 
+    background-clip: content-box; 
+  }
+}
+
+body,
+.font-css,
+.p-component,
+.p-placeholder {
+  font-family: Noto Sans Thai !important;
+}
+
+.p-datatable .p-datatable-tbody>tr>td>.p-column-title {
+  display: none;
+  font-weight: 600;
+}
+
+.p-datatable .p-datatable-loading-overlay {
+  background: transparent;
+  box-shadow: none;
+}
+
+@media screen and (max-width: 960px) {
+
+  .p-datatable .p-datatable-thead>tr>th,
+  .p-datatable .p-datatable-tfoot>tr>td {
+    display: none !important;
+  }
+
+
+
+  .p-datatable .p-datatable-tbody>tr>td:not(:last-child) {
+    border: 0 none;
+  }
+
+
+
+  .p-datatable .p-datatable-tbody>tr>td {
+    display: flex;
+    width: 100% !important;
+    align-items: center;
+    justify-content: space-between !important;
+  }
+
+
+
+  .p-datatable .p-datatable-tbody>tr>td>.p-column-title {
+    display: block;
+  }
+}
+
+.css-12i7wg6-MuiPaper-root-MuiDrawer-paper {
+  z-index: 0 !important;
+}
+
+.p-dialog-mask.p-dialog-center.p-component-overlay.p-component-overlay-enter.p-dialog-resizable {
+  z-index: 1000 !important;
+}
+
+.p-calendar-w-btn-right .p-inputtext {
+  border-radius: 20px 0 0 20px;
+  height: 2.75rem
+}
+
+.p-datepicker-trigger {
+  height: 2.75rem
+}
+
+/* ::-webkit-scrollbar {
+  display: none;
+} */

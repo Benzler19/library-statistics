@@ -1,0 +1,69 @@
+import React, { useState, useEffect } from "react"
+import { Link } from 'react-router-dom';
+import { Button } from "primereact/button"
+import accessMenu from "./menu"
+import { useHistory } from "react-router-dom"
+function SideBar(props) {
+  const [checked, setChecked] = React.useState("")
+  const [menu, setMenu] = React.useState([])
+  const history = useHistory()
+  useEffect(() => {
+    const fetchData = () => {
+      setMenu(accessMenu({ PERMISSIONS: props.PERMISSIONS }))
+    }
+    const checkMenuSideBar = () => {
+      if (history.location.pathname != "" && history.location.pathname != undefined) {
+        setChecked(history.location.pathname.replace(/\//g, ""))
+      }
+    }
+    fetchData()
+    checkMenuSideBar()
+  }, [history.location.pathname])
+  useEffect(() => { }, [props.mobileOpen])
+  const Sidebar = `pr-1 pl-1 z-[10] fixed  h-screen  bg-slate-100 w-[120px]  ease-in-out duration-300 md:duration-50 md:-translate-x-0  overflow-auto top-0 bottom-0${props.mobileOpen ? "-translate-x-0" : " -translate-x-full"
+    }`
+  const drawer = (
+    <div className="flex flex-col justify-center pt-4 ">
+      {menu?.map((item, idx) => {
+        return (
+          <div
+            key={idx}
+            className="flex flex-col justify-center m-auto py-2 w-full hover:bg-slate-200 cursor-pointer hover:font-bold"
+            onClick={() => {
+              history.push(item.to)
+            }}
+          >
+            <Button
+              severity="secondary"
+              text
+              className={`m-auto h-12 w-12  rounded-lg shadow-sm ${checked == item.altEng ? "bg-[#F5735C]" : "bg-white"}`}
+              icon={<img src={`${checked == item.altEng ? item.imgWhite : item.imgBlack}`} width={35} alt="" />}
+            />
+            <label className="text-sm pt-2 text-center cursor-pointer">{item.alt}</label>
+          </div>
+        )
+      })}
+    </div>
+  )
+
+  return (
+    <div className={Sidebar}>
+      {props.mobileOpen ? (
+        <div
+          className="fixed inset-0  ml-[120px] w-screen flex items-center bg-black justify-center  bg-opacity-50 "
+          onClick={props.handleSidebarToggle}
+        ></div>
+      ) : (
+        ""
+      )}
+      <Link to="/">
+        <div className="flex w-full h-14 rounded-none justify-center p-2" style={{ backgroundColor: "#e2e8f0" }}>
+          <img src="/image/book-logos.png" alt="Book Logo" />
+        </div>
+      </Link>
+      {drawer}
+    </div>
+  )
+}
+
+export default SideBar
